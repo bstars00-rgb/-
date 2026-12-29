@@ -75,8 +75,17 @@ function injectFinancial(html) {
       '$1<div class="tab-btn" data-tab="tabFinancial">🔒 재무(CCO)</div>'
     );
   }
-  // 패널은 </body> 앞에 붙인다(탭 전환 JS가 id로 찾음).
-  out = out.replace(/<\/body>/i, `<div id="tabFinancial" class="tab-panel">${frag}</div></body>`);
+  // 패널 삽입. ⚠ /<\/body>/ 는 인쇄 함수(printWin.document.write)의 템플릿 문자열 안
+  //   </body> 를 먼저 잡아 스크립트를 깨뜨린다. 그래서 실제 탭 패널 앵커(tabHotel)를 쓰고,
+  //   없을 때만 "마지막" </body> 앞에 붙인다(첫 </body> 금지).
+  const fpanel = `<div id="tabFinancial" class="tab-panel">${frag}</div>`;
+  if (/<div id="tabHotel"/.test(out)) {
+    out = out.replace(/<div id="tabHotel"/, `${fpanel}<div id="tabHotel"`);
+  } else {
+    const li = out.lastIndexOf('</body>');
+    if (li >= 0) out = out.slice(0, li) + fpanel + out.slice(li);
+    else out = out + fpanel;
+  }
   console.log('  + 재무(CCO) 암호화 탭 주입됨');
   return out;
 }
