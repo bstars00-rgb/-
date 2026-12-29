@@ -227,16 +227,16 @@ function weekKeyOf(d) {
 }
 
 // 국가별 노출 개수
-const COUNTRY_LIMITS = { Japan: 100, Korea: 50, Vietnam: 50 };
+const COUNTRY_LIMITS = { Japan: 100, Korea: 50, Vietnam: 50, Thailand: 50, 'Hong Kong': 50 };
 const COUNTRY_META = {
-  Japan:      { en: 'Japan',     ko: '일본',   zh: '日本',   flag: '🇯🇵' },
-  Korea:      { en: 'Korea',     ko: '한국',   zh: '韩国',   flag: '🇰🇷' },
-  Vietnam:    { en: 'Vietnam',   ko: '베트남', zh: '越南',   flag: '🇻🇳' },
-  'Hong Kong':{ en: 'Hong Kong', ko: '홍콩',   zh: '香港',   flag: '🇭🇰' },
-  Taiwan:     { en: 'Taiwan',    ko: '대만',   zh: '台湾',   flag: '🇹🇼' },
-  Thailand:   { en: 'Thailand',  ko: '태국',   zh: '泰国',   flag: '🇹🇭' },
-  Malaysia:   { en: 'Malaysia',  ko: '말레이시아', zh: '马来西亚', flag: '🇲🇾' },
-  Singapore:  { en: 'Singapore', ko: '싱가포르', zh: '新加坡', flag: '🇸🇬' },
+  Japan:      { en: 'Japan',     ko: '일본',   zh: '日本',   vi: 'Nhật Bản',  flag: '🇯🇵' },
+  Korea:      { en: 'Korea',     ko: '한국',   zh: '韩国',   vi: 'Hàn Quốc',  flag: '🇰🇷' },
+  Vietnam:    { en: 'Vietnam',   ko: '베트남', zh: '越南',   vi: 'Việt Nam',  flag: '🇻🇳' },
+  'Hong Kong':{ en: 'Hong Kong', ko: '홍콩',   zh: '香港',   vi: 'Hồng Kông', flag: '🇭🇰' },
+  Taiwan:     { en: 'Taiwan',    ko: '대만',   zh: '台湾',   vi: 'Đài Loan',  flag: '🇹🇼' },
+  Thailand:   { en: 'Thailand',  ko: '태국',   zh: '泰国',   vi: 'Thái Lan',  flag: '🇹🇭' },
+  Malaysia:   { en: 'Malaysia',  ko: '말레이시아', zh: '马来西亚', vi: 'Malaysia',  flag: '🇲🇾' },
+  Singapore:  { en: 'Singapore', ko: '싱가포르', zh: '新加坡', vi: 'Singapore', flag: '🇸🇬' },
 };
 // 프로모션 파일 코드 → 국가명
 const PROMO_CC = { JP: 'Japan', KR: 'Korea', VN: 'Vietnam', HK: 'Hong Kong', TW: 'Taiwan', TH: 'Thailand' };
@@ -501,15 +501,16 @@ function lastSaturday(d = new Date(2026, 5, 27)) {
   const INDEX_WEEKS = 12;
   const indexStart = new Date(weekStart); indexStart.setDate(weekStart.getDate() - 7 * (INDEX_WEEKS - 1));
 
-  function emptyAcc() { return { Japan: {}, Korea: {}, Vietnam: {} }; }
+  function emptyAcc() { const o = {}; for (const c of Object.keys(COUNTRY_LIMITS)) o[c] = {}; return o; }
   const thisAcc = emptyAcc(), prevAcc = emptyAcc();     // 호텔별 (this/prev week)
   const cityThis = emptyAcc(), cityPrev = emptyAcc();   // 도시별 (this/prev week)
   const seenThis = new Set(), seenPrev = new Set();
   // 시즌성(이번주): 국가별 체크인月 카운트 / 리드타임 / LOS
-  const season = { Japan: {}, Korea: {}, Vietnam: {} };
-  for (const co of ['Japan','Korea','Vietnam']) season[co] = { ci: {}, leadSum: 0, leadCnt: 0, losSum: 0, losCnt: 0, losDist: {}, leadDist: {}, dow: [0,0,0,0,0,0,0] };
+  const season = {};
+  for (const co of Object.keys(COUNTRY_LIMITS)) season[co] = { ci: {}, leadSum: 0, leadCnt: 0, losSum: 0, losCnt: 0, losDist: {}, leadDist: {}, dow: [0,0,0,0,0,0,0] };
   // 주간 예약수 (국가 × 주) — 수요 지수용 (지수화하므로 절대값 비노출)
-  const weekCounts = { Japan: {}, Korea: {}, Vietnam: {} };
+  const weekCounts = {};
+  for (const co of Object.keys(COUNTRY_LIMITS)) weekCounts[co] = {};
   const seenWeek = new Set();
 
   const bdFiles = fs.readdirSync(PROCESSED).filter(f => f.startsWith('bd_') && f.endsWith('.csv'));
@@ -735,7 +736,7 @@ function lastSaturday(d = new Date(2026, 5, 27)) {
   }
 
   // ── 프로모션 전용 국가 (랭킹 데이터 없음: HK/TW/TH 등) ──
-  const rankOrder = ['Japan', 'Korea', 'Vietnam'];
+  const rankOrder = Object.keys(COUNTRY_LIMITS);
   const promoOnly = Object.keys(promo.byCountry)
     .filter(co => !rankOrder.includes(co))
     .sort((a, b) => (promo.byCountry[b].length) - (promo.byCountry[a].length));
@@ -765,6 +766,7 @@ function lastSaturday(d = new Date(2026, 5, 27)) {
   catch (e) { console.log('  (no newmarket-showcase.json — new-market tabs skipped)'); }
   const newMarketOrder = [];
   for (const [cc, co] of Object.entries(NEWMARKET_CC)) {
+    if (COUNTRY_LIMITS[co]) continue; // 랭킹 대상 국가는 신규시장 쇼케이스에서 제외 (부킹 랭킹으로 전환)
     const sc = showcase[cc];
     if (!sc) continue;
     countries[co] = {
@@ -1121,6 +1123,7 @@ function buildHtml(DATA) {
         <button id="langKo" onclick="setLang('ko')">한국어</button>
         <button id="langEn" class="on" onclick="setLang('en')">EN</button>
         <button id="langZh" onclick="setLang('zh')">中文</button>
+        <button id="langVi" onclick="setLang('vi')">VI</button>
       </div>
       <button class="btn" id="themeBtn" onclick="toggleTheme()">🌙 <span data-i18n="dark">Dark</span></button>
     </div>
@@ -1360,6 +1363,55 @@ const I18N = {
     monthHi:'本月亮点', hiTopHotel:'第一酒店', hiTopCity:'热门城市', hiRiser:'最大上升', hiNew:'Top30新进',
     monthNamesFull:'1月,2月,3月,4月,5月,6月,7月,8月,9月,10月,11月,12月',
     csvHotel:'酒店', csvCode:'编号', csvLegacy:'旧编号', csvCity:'城市', csvPromo:'促销', csvDiscount:'折扣', csvRoom:'房型', csvStayFrom:'入住开始', csvStayTo:'入住结束'
+  },
+  vi: {
+    title:'Khách sạn bán chạy trong tuần', subtitle:'by OhMyHotel · Xếp hạng tuần theo lượng đặt phòng',
+    weekTag:'Tuần này', basis:'Theo ngày đặt · cập nhật hàng tuần', dark:'Tối', light:'Sáng',
+    fltAll:'Tất cả biến động', fltUp:'▲ Chỉ tăng', fltDown:'▼ Chỉ giảm', fltNew:'Chỉ MỚI',
+    dlExcel:'Tải Excel', colRank:'Hạng',
+    legUp:'tăng N hạng', legDown:'giảm N hạng', legNew:'mới vào bảng', legSame:'không đổi',
+    thChange:'Biến động', thHotel:'Khách sạn', thCode:'Mã', thLegacy:'Mã cũ', thCity:'Thành phố', noResult:'Không có khách sạn phù hợp bộ lọc.',
+    allCities:'Tất cả thành phố', search:'Tìm khách sạn...',
+    footer:'© OhMyHotel — Xếp hạng khách sạn bán chạy hàng tuần chia sẻ cùng đối tác.',
+    disclaimer:'Xếp hạng phản ánh lượng đặt phòng tương đối trong kỳ. Số liệu mang tính tham khảo, không bao gồm dữ liệu thương mại mật.',
+    showing:'Hiển thị', of:'/', hotels:'khách sạn', gen:'Tạo lúc', newTxt:'MỚI',
+    adEmpty:'Còn trống vị trí quảng cáo', adEmptyHint:'Giới thiệu khách sạn mới hoặc khuyến mãi tại đây — liên hệ quản lý OMH.',
+    insTitle:'Thông tin thị trường', insTop:'Số 1 tuần này', insClimber:'Tăng mạnh nhất', insFaller:'Giảm mạnh nhất',
+    insNew:'Mới vào bảng', insHotCity:'Thành phố đặt nhiều nhất', insRising:'Thành phố tăng nhanh', ranks:'hạng', entries:'khách sạn', hotelsIn:'khách sạn (top)', riseUnit:'khách sạn tăng hạng', riseCum:'▲{n} hạng tổng',
+    recTitle:'Khuyến nghị cho đối tác',
+    recRisingCity:'🔥 <b>{city}</b> có {n} khách sạn đang tăng hạng — nên mở rộng kho phòng & tập trung marketing trước đối thủ.',
+    recClimber:'🚀 <b>{hotel}</b> ({city}) tăng +{n} hạng — hãy chốt phân bổ và cho vị trí nổi bật khi còn đà.',
+    recNew:'✨ {n} khách sạn mới vào bảng (vd: {hotel}) — lợi thế đi trước; hãy lên sàn/giới thiệu ngay.',
+    recHotCity:'📍 <b>{city}</b> chiếm {n} khách sạn top — giữ độ phủ & giá cạnh tranh ở trung tâm này.',
+    recFaller:'⚠️ <b>{hotel}</b> giảm {n} hạng — xem lại giá hoặc điều chỉnh khuyến mãi để phục hồi.',
+    recTop:'🏆 <b>{hotel}</b> ({city}) giữ số 1 — khách sạn bán chạy đã kiểm chứng; ưu tiên kho phòng & hiển thị.',
+    tabHotels:'Khách sạn', tabCities:'Thành phố', tabSeason:'Mùa vụ', tabTrends:'Xu hướng',
+    tabShowcase:'Kho phòng', scBadge:'Thị trường mới', scTitle:'Kho phòng khả dụng', scSub:'Nguồn cung trực tiếp, sẵn bán của OMH tại thị trường mới nổi này — sẵn sàng để bạn quảng bá.', scKpiHotels:'Khách sạn sẵn bán', scKpiRegions:'Thành phố / khu vực', scKpi5star:'Khách sạn 5 sao', scRegions:'Khu vực nhiều nguồn cung nhất', scRegNote:'Tất cả đã duyệt · bán ngay qua OMH.', scStars:'Theo hạng sao', scFeatured:'Khách sạn 5 sao nổi bật', scFoot:'Kho phòng lấy trực tiếp từ OMH (ELLIS). Xếp hạng đặt phòng sẽ hiện khi có nhu cầu.',
+    cityRankTitle:'Xếp hạng thành phố', cityRankSub:'Thành phố theo nhu cầu tương đối tuần này · biến động hạng so tuần trước · tỷ trọng trong nước',
+    thShare:'Tỷ trọng', thHotels:'Số KS', thCity2:'Thành phố',
+    seasonTitle:'Du khách lưu trú khi nào', checkinTitle:'Phân bố tháng nhận phòng', checkinSub:'Tỷ trọng lưu trú theo tháng nhận phòng (đặt trong tuần này)',
+    leadLbl:'Đặt trước TB', losLbl:'Số đêm lưu trú TB', days:'ngày', nights:'đêm',
+    losDistTitle:'🛏 Số đêm lưu trú', losDistSub:'Tỷ trọng đặt theo số đêm', losUnit:'đêm',
+    leadDistTitle:'⏱ Thời gian đặt trước', leadDistSub:'Du khách đặt trước bao lâu (ngày trước khi nhận phòng)', leadUnit:'ngày',
+    dowTitle:'📆 Mẫu hình ngày nhận phòng', dowSub:'Tỷ trọng lưu trú bắt đầu theo thứ', dowNames:'CN,T2,T3,T4,T5,T6,T7',
+    demandTitle:'Chỉ số nhu cầu', demandSub:'Đà đặt phòng theo tuần (tuần đầu = 100) · chỉ số tương đối, không có số tuyệt đối',
+    chainTitle:'Đà chuỗi / thương hiệu', chainSub:'Chuỗi khách sạn theo nhu cầu tương đối · biến động so tuần trước', thChain:'Chuỗi / thương hiệu',
+    moversTitle:'Bảng biến động', climbersLbl:'🚀 Tăng mạnh nhất', newcomersLbl:'✨ Mới vào bảng', fallersLbl:'📉 Giảm mạnh nhất', noData:'Không có dữ liệu',
+    tabPromos:'Khuyến mãi', promoTitle:'Khuyến mãi đang chạy', promoSub:'Ưu đãi trực tiếp bạn có thể bán ngay · sắp theo giảm giá tốt nhất · cập nhật hàng tuần',
+    thDiscount:'Giảm giá', thPromoCount:'Khuyến mãi', thStay:'Thời gian lưu trú', promoUpTo:'tối đa', promoFixed:'Đặc biệt', promoHotelsWith:'khách sạn đang khuyến mãi', promoMax:'giảm tối đa',
+    dealRoom:'Phòng', dealStay:'Lưu trú', dealRoomCode:'Mã loại phòng', dealRatePlan:'Mã gói giá', promoAllCities:'Tất cả thành phố', dlPromos:'⬇ CSV', dlXlsx:'⬇ Excel', dlLoading:'Đang chuẩn bị…',
+    tabHardblock:'Khách sạn đề xuất', hbTitle:'Khách sạn đề xuất (Preferred)', hbSub:'Những khách sạn chọn lọc chúng tôi khuyên ưu tiên — lựa chọn tốt để giới thiệu & bán · cập nhật hàng tuần',
+    hbRooms:'phòng khả dụng', hbHotels:'khách sạn', hbAlmost:'sắp hết phòng', thAvail:'Khả dụng', thTotal:'Phân bổ', thRoomTypes:'Loại phòng', thByMonth:'Theo tháng', thRoomType:'Loại phòng',
+    stAvailable:'Còn phòng', stLimited:'Hạn chế', stAlmost:'Sắp hết',
+    hbRecTitle:'Vì sao chọn các khách sạn này', hbRecAvail:'✅ Khách sạn chọn lọc nên ưu tiên cho khách của bạn.',
+    hbRecAlmost:'🔥 {n} khách sạn sắp hết phòng — hãy giữ chỗ cho khách trước khi đóng.',
+    hbRecPeak:'📅 Nhiều phòng nhất vào {month} ({rooms} phòng) — nên lên chiến dịch quanh thời điểm này.',
+    hbRecCity:'📍 {city} có nhiều khách sạn đề xuất nhất ({rooms}).',
+    tabMonthly:'Đánh giá tháng', monthBadge:'📅 Đánh giá tháng', monthBasis:'Dựa trên lượt lưu trú đã hoàn tất (trả phòng)', monthViewable:'đánh giá tháng trước trong tháng này',
+    monthTopHotels:'Khách sạn hàng đầu trong tháng', monthTopHotelsSub:'Khách sạn lưu trú nhiều · biến động hạng so tháng trước', monthTopCitiesT:'Điểm đến hàng đầu', monthTopCitiesSub:'Theo tỷ trọng lưu trú · so tháng trước',
+    monthHi:'Điểm nổi bật trong tháng', hiTopHotel:'KS số 1', hiTopCity:'Thành phố top', hiRiser:'Tăng mạnh nhất', hiNew:'Mới vào Top 30',
+    monthNamesFull:'Tháng 1,Tháng 2,Tháng 3,Tháng 4,Tháng 5,Tháng 6,Tháng 7,Tháng 8,Tháng 9,Tháng 10,Tháng 11,Tháng 12',
+    csvHotel:'Khách sạn', csvCode:'Mã', csvLegacy:'Mã cũ', csvCity:'Thành phố', csvPromo:'Khuyến mãi', csvDiscount:'Giảm giá', csvRoom:'Loại phòng', csvRoomCode:'Mã loại phòng', csvRatePlan:'Mã gói giá', csvStayFrom:'Lưu trú từ', csvStayTo:'Lưu trú đến'
   }
 };
 
@@ -1405,6 +1457,7 @@ function setLang(l){
   document.getElementById('langEn').classList.toggle('on', l==='en');
   document.getElementById('langKo').classList.toggle('on', l==='ko');
   document.getElementById('langZh').classList.toggle('on', l==='zh');
+  document.getElementById('langVi').classList.toggle('on', l==='vi');
   buildCountryPills();
   buildCityFilter();
   applyI18n();
@@ -1573,9 +1626,9 @@ function bannerCardsHtml(){
   const items = Array.isArray(list) ? list.filter(b => b && (b.lines || b.ko || b.en || b.zh)) : [];
   return items.map(b => {
     const L = b.lines || {};
-    const lines = (L[lang] || L.ko || L.en || L.zh || []).slice(0, 3);
+    const lines = (L[lang] || L.en || L.ko || L.zh || []).slice(0, 3);
     const tagObj = b.tag || {};
-    const tagTxt = typeof tagObj === 'string' ? tagObj : (tagObj[lang] || tagObj.ko || tagObj.en || tagObj.zh || '');
+    const tagTxt = typeof tagObj === 'string' ? tagObj : (tagObj[lang] || tagObj.en || tagObj.ko || tagObj.zh || '');
     const tag = tagTxt ? '<span class="ab-tag">'+escapeHtml(tagTxt)+'</span>' : '';
     const img = b.image
       ? '<img class="ab-img" src="'+encodeURI(b.image)+'" alt="'+escapeHtml(b.hotel || '')+'">'
