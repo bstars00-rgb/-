@@ -3,3 +3,14 @@ processed/
 output/*.xlsx
 output/*.json
 ~$*
+# Auth — NEVER commit (session cookies / tokens)
+auth/
+# Public top-selling platform = separate GitHub repo (own git history)
+topselling-platform/
+# Ctrip monthly insight platform = separate GitHub repo (own git history)
+ctrip-platform/
+# Temp files (GitHub API responses, etc.)
+rc.tmp.json
+# 대외비 재무 인텔리전스 리포트(평문) — 절대 커밋 금지. 공개본은 docs/index.html에 AES 암호화되어 들어감.
+reports/omh-weekly-financial-report-*.html
+output/financial-panel.html
